@@ -8,7 +8,7 @@ autobenches = false
 
 [lib]
 name = "cdb_adm"
-path = "cdb-adm/lib.rs"
+path = "src/lib.rs"
 
 doctest = false
 bench = false
@@ -16,7 +16,7 @@ bench = false
 
 [[bin]]
 name = "cdb"
-path = "./bin/cdb.rs"
+path = "src/bin/cdb.rs"
 doctest = false
 bench = false
 doc = false
@@ -24,7 +24,7 @@ doc = false
 
 [[bin]]
 name = "adm"
-path = "./bin/adm.rs"
+path = "src/bin/adm.rs"
 doctest = false
 bench = false
 doc = false
