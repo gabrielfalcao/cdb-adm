@@ -1,15 +1,14 @@
 use serde::{Deserialize, Serialize};
-
+use iocore::{env,Path};
 const DEFAULT_BACKUP_PATH: &'static str = "~/cdb-adm-backup";
 const DEFAULT_SETTINGS_PATH: &'static str = "~/.config/cdb-adm.toml";
 const DEFAULT_CDB_SETTINGS_PATH: &'static str = "~/.config/cdb.toml";
 const DEFAULT_ADM_SETTINGS_PATH: &'static str = "~/.config/adm.toml";
 
-pub fn default_backup_path() -> iocore::Path {
-    use iocore::{env, Path};
+pub fn default_backup_path() -> Path {
     env::var("CDB_ADM_BACKUP_PATH")
-        .map(|path| Path::raw(path))
-        .unwrap_or_else(|_| Path::raw(DEFAULT_BACKUP_PATH))
+        .map(|path| Path::new(path))
+        .unwrap_or_else(|_| Path::new(DEFAULT_BACKUP_PATH))
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Settings {
@@ -19,12 +18,12 @@ pub struct Settings {
 
     pub cdb: Option<CDBSettings>,
     pub adm: Option<ADMSettings>,
-    path: iocore::Path,
+    path: Path,
 }
 impl Default for Settings {
     fn default() -> Settings {
         Settings {
-            path: iocore::Path::raw(DEFAULT_SETTINGS_PATH),
+            path: Path::raw(DEFAULT_SETTINGS_PATH),
             cdb: Some(CDBSettings::default()),
             adm: Some(ADMSettings::default()),
             backup_path: Some(default_backup_path().to_string()),
@@ -42,11 +41,11 @@ impl SettingsEnvPath for Settings {
 }
 
 impl Settings {
-    pub fn backup_path(&self) -> iocore::Path {
+    pub fn backup_path(&self) -> Path {
         self.backup_path
             .clone()
-            .map(|path| iocore::Path::raw(path))
-            .unwrap_or_else(|| iocore::Path::cwd())
+            .map(|path| Path::raw(path))
+            .unwrap_or_else(|| Path::cwd())
             .try_canonicalize()
     }
 
@@ -160,13 +159,13 @@ pub trait SettingsEnvPath: Default + serde::de::DeserializeOwned {
     fn env_var_name() -> &'static str;
     fn default_path() -> &'static str;
     fn from_env() -> crate::Result<Self> {
-        let path = match iocore::env::var(Self::env_var_name()) {
-            Ok(path) => iocore::Path::readable_file(path.to_string())?,
-            Err(_) => iocore::Path::new(Self::default_path()),
+        let path = match env::var(Self::env_var_name()) {
+            Ok(path) => Path::new(path.to_string()).write(b"")?,
+            Err(_) => Path::new(Self::default_path()),
         };
         Ok(Self::from_path(&path)?)
     }
-    fn from_path(path: &iocore::Path) -> crate::Result<Self> {
+    fn from_path(path: &Path) -> crate::Result<Self> {
         if !path.is_file() {
             return Err(crate::Error::SettingsError(format!(
                 "config {} does not exist",
@@ -185,7 +184,7 @@ pub trait SettingsEnvPath: Default + serde::de::DeserializeOwned {
     fn detect() -> crate::Result<Self> {
         match Self::from_env() {
             Ok(settings) => Ok(settings),
-            Err(_) => Ok(Self::from_path(&iocore::Path::from(Self::default_path()))?),
+            Err(_) => Ok(Self::from_path(&Path::from(Self::default_path()))?),
         }
     }
     fn cli(quiet: bool) -> Self {
