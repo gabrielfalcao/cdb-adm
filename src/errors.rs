@@ -15,6 +15,7 @@ pub enum Error {
     CoreDataError(String),
     ParseError(String),
     SystemError(String),
+    EncodingError(String),
     ConfigurationError(String),
     SettingsError(String),
 }
@@ -36,6 +37,7 @@ impl Display for Error {
                 Self::CoreDataError(e) => e.to_string(),
                 Self::ParseError(e) => e.to_string(),
                 Self::SystemError(e) => e.to_string(),
+                Self::EncodingError(e) => e.to_string(),
                 Self::ConfigurationError(e) => e.to_string(),
                 Self::SettingsError(e) => e.to_string(),
             }
@@ -56,6 +58,7 @@ impl Error {
             Error::TomlError(_) => "TomlError",
             Error::CoreDataError(_) => "CoreDataError",
             Error::ParseError(_) => "ParseError",
+            Error::EncodingError(_) => "EncodingError",
             Error::SystemError(_) => "SystemError",
             Error::ConfigurationError(_) => "ConfigurationError",
             Error::SettingsError(_) => "SettingsError",
@@ -78,6 +81,11 @@ impl From<std::num::ParseIntError> for Error {
 impl From<iocore::Error> for Error {
     fn from(e: iocore::Error) -> Self {
         Error::IOError(e.to_string())
+    }
+}
+impl From<sanitation::Error<'_>> for Error {
+    fn from(e: sanitation::Error<'_>) -> Self {
+        Error::EncodingError(e.to_string())
     }
 }
 impl From<plist::Error> for Error {

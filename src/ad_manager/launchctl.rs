@@ -1,5 +1,6 @@
 use std::process::{Command, Stdio};
-
+use sanitation::SString;
+use iocore::{Path, User};
 use crate::{parse_services, to_slice_str, Error, Result, Uid};
 
 pub fn turn_off_agent_or_daemon(
@@ -111,7 +112,7 @@ pub fn launchctl_ok(args: &[&str], as_root: bool) -> Result<(i64, String, String
     let username = if as_root {
         "root".to_string()
     } else {
-        let user = iocore::User::id()?;
+        let user = User::id()?;
         if user.uid == 0 {
             return Err(Error::IOError(format!("cannot run launchctl as non-root as root")));
         } else {
@@ -136,8 +137,8 @@ pub fn launchctl_ok(args: &[&str], as_root: bool) -> Result<(i64, String, String
     let exit_code: i64 = output.status.code().unwrap_or_default().into();
     Ok((
         exit_code,
-        String::from_utf8(output.stdout).unwrap_or_default(),
-        String::from_utf8(output.stderr).unwrap_or_default(),
+        SString::new(&output.stdout).safe()?,
+        SString::new(&output.stderr).safe()?,
     ))
 }
 pub fn launchctl_print(domain: &str, disabled: bool) -> Result<String> {
@@ -162,7 +163,7 @@ pub fn launchctl_print(domain: &str, disabled: bool) -> Result<String> {
 pub fn list_active_agents_and_daemons(
     uid: &Uid,
     include_system_uids: bool,
-) -> crate::Result<Vec<(String, String, i64, Option<i64>, Option<(iocore::Path, plist::Dictionary)>)>>
+) -> crate::Result<Vec<(String, String, i64, Option<i64>, Option<(Path, plist::Dictionary)>)>>
 {
     let map = crate::agents_and_daemons_path_map(true, true, true)?;
 
@@ -202,7 +203,7 @@ pub fn list_disabled_agents_and_daemons(
         i64,
         Option<i64>,
         bool,
-        Option<(iocore::Path, plist::Dictionary)>,
+        Option<(Path, plist::Dictionary)>,
     )>,
 > {
     let map = crate::agents_and_daemons_path_map(true, true, true)?;
@@ -242,7 +243,7 @@ pub fn list_all_agents_and_daemons(
         i64,
         Option<i64>,
         bool,
-        Option<(iocore::Path, plist::Dictionary)>,
+        Option<(Path, plist::Dictionary)>,
     )>,
 > {
     let mut result = std::collections::BTreeMap::<
@@ -253,10 +254,12 @@ pub fn list_all_agents_and_daemons(
             i64,
             Option<i64>,
             bool,
-            Option<(iocore::Path, plist::Dictionary)>,
+            Option<(Path, plist::Dictionary)>,
         ),
     >::new();
-    for (domain, service, pid, status, info) in list_active_agents_and_daemons(uid, true).expect("active agents and daemons") {
+    for (domain, service, pid, status, info) in
+        list_active_agents_and_daemons(uid, true).expect("active agents and daemons")
+    {
         result.insert(
             format!("{}/{}", &domain, &service),
             (
@@ -290,7 +293,7 @@ pub fn list_all_agents_and_daemons(
         i64,
         Option<i64>,
         bool,
-        Option<(iocore::Path, plist::Dictionary)>,
+        Option<(Path, plist::Dictionary)>,
     )>>())
 }
 #[cfg(test)]

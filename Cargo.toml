@@ -1,10 +1,11 @@
 [package]
 name = "cdb-adm"
-version = "0.0.1"
+version = "0.0.2"
 edition = "2024"
 description = "CoreData Backup / Agents and Daemons Manager"
 autoexamples = false
 autobenches = false
+default-run =  "adm"
 
 [lib]
 name = "cdb_adm"
@@ -33,12 +34,17 @@ doc = false
 [dependencies]
 clap = { version = "4.6.0", features = ["derive", "env", "string", "unicode", "wrap_help"] }
 hex = "0.4.3"
-iocore = "3.1.0"
-iocore-test = "3.1.0"
+iocore = "2.3.2"
+# iocore = { version = "3.1.1", path = "../iocore/crates/iocore" }
 plist = "1.8.0"
 regex = "1.12.3"
+sanitation = "1.0.3"
 security-framework = "3.7.0"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
 toml = "1.1.2+spec-1.1.0"
 verynicetable = "0.6.2"
+
+[dev-dependencies]
+iocore-test = "2.3.2"
+# iocore-test = { path = "../iocore/crates/test" }
